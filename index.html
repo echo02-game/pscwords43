@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>普通話水平測試 - 難點字詞練習詞卡</title>
+    <style>
+        /* CSS 變量與全局設定 */
+        :root {
+            --color-light: #91C6BC;
+            --color-main: #4B9DA9;
+            --color-bg: #FFFFFF;
+            --color-accent: #E37434;
+            --font-yuanti: "Yuanti SC", "YouYuan", "STYuanti", "Microsoft YaHei", sans-serif;
+            --font-pinyin: "Calibri", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-yuanti);
+            background-color: var(--color-bg);
+            color: #333;
+            min-height: 100vh;
+            min-height: 100svh; 
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            
+            -webkit-user-select: none;
+            user-select: none; 
+        }
+
+        input, textarea {
+            -webkit-user-select: auto;
+            user-select: auto;
+        }
+
+        /* 頂部標題與計數器 */
+        header {
+            padding: env(safe-area-inset-top, 15px) 20px 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            width: 100%;
+            z-index: 10;
+        }
+
+        .title-container {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+        }
+
+        .title-line1 {
+            color: #666666;
+            font-size: clamp(0.8rem, 3vw, 1rem);
+            font-weight: normal;
+        }
+
+        .title-line2 {
+            color: #000000;
+            font-size: clamp(1.1rem, 4vw, 1.5rem);
+            font-weight: bold;
+            word-wrap: break-word;
+        }
+
+        .title-hint {
+            color: #888888;
+            font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+            font-weight: normal;
+            margin-top: 2px;
+        }
+
+        .counter {
+            color: var(--color-main);
+            font-size: clamp(1rem, 4vw, 1.2rem);
+            font-weight: bold;
+            white-space: nowrap;
+            margin-left: 10px;
+        }
+
+        /* 視圖切換管理 */
+        .view {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 10px 20px 20px 20px;
+        }
+
+        .view.active {
+            display: flex;
+        }
+
+        /* 登入視圖 */
+        #login-view {
+            gap: 20px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        #login-view h2 {
+            color: #000000;
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .project-info {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .project-info h3 {
+            color: var(--color-main);
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .input-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 2px solid var(--color-light);
+            border-radius: 10px;
+            font-family: var(--font-yuanti);
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--color-main);
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-family: var(--font-yuanti);
+            background-color: var(--color-main);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s, opacity 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .error-msg {
+            color: var(--color-accent);
+            font-size: 1rem;
+            min-height: 1.5em;
+        }
+
+        /* 詞卡視圖 */
+        #card-view {
+            justify-content: flex-start;
+        }
+
+        .card-container {
+            perspective: 1000px;
+            width: 85vw;
+            max-width: 500px;
+            aspect-ratio: 4/3;
+            margin: 5vh auto 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+            border-radius: 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .card.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: white;
+            border-radius: 20px;
+            border: 4px solid var(--color-light);
+            padding: 20px;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            border-color: var(--color-main);
+        }
+
+        .hanzi {
+            font-size: clamp(40px, 11vw, 75px);
+            color: #333;
+            font-weight: bold;
+        }
+
+        .pinyin {
+            font-family: var(--font-pinyin);
+            font-size: clamp(22px, 6vw, 36px);
+            color: var(--color-accent);
+            margin-bottom: 5px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            width: 85vw;
+            max-width: 500px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .controls button {
+            flex: 1;
+            padding: 12px 0;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+        }
+
+        /* 結算視圖 */
+        #finish-view {
+            overflow-y: auto;
+            justify-content: flex-start;
+            padding-bottom: 80px;
+        }
+
+        #finish-view h2 {
+            color: #4B9DA9;
+            font-size: clamp(1.5rem, 5vw, 2rem);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .finish-controls {
+            display: flex;
+            gap: 15px;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .finish-controls button {
+            flex: 1;
+            padding: 12px 0;
+            font-size: clamp(1rem, 4vw, 1.2rem);
+        }
+
+        #restart-btn {
+            background-color: #91C6BC;
+        }
+
+        #restart-btn:hover {
+            background-color: var(--color-main);
+        }
+
+        #home-btn {
+            background-color: var(--color-accent);
+        }
+
+        #home-btn:hover {
+            opacity: 0.9;
+        }
+
+        .word-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            max-width: 800px;
+            margin-bottom: 20px;
+        }
+
+        .word-item {
+            background-color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 2px solid var(--color-light);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+            transition: all 0.2s ease;
+        }
+
+        /* 結算頁面：點擊播放時的變色效果 */
+        .word-item.playing {
+            background-color: var(--color-light);
+            border-color: var(--color-main);
+        }
+        
+        .word-item.playing .hanzi, 
+        .word-item.playing .pinyin {
+            color: white;
+        }
+
+        .word-item .pinyin {
+            font-size: 0.9rem;
+            margin-bottom: 2px;
+        }
+
+        .word-item .hanzi {
+            font-size: 1.2rem;
+        }
+
+        /* 底部版權宣告 */
+        footer {
+            width: 100%;
+            padding: 15px;
+            padding-bottom: env(safe-area-inset-bottom, 15px);
+            font-size: 0.7rem;
+            color: #999;
+            text-align: center;
+            background-color: var(--color-bg);
+            margin-top: auto;
+        }
+
+        /* 開發者模式 */
+        #dev-toggle {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 1.5rem;
+            opacity: 0.3;
+            cursor: pointer;
+            display: none;
+            z-index: 100;
+        }
+
+        #dev-panel {
+            display: none;
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            background: rgba(255,255,255,0.95);
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            z-index: 99;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        #dev-panel textarea {
+            width: 300px;
+            height: 200px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header id="main-header" style="display: none;">
+        <div class="title-container">
+            <h2 class="title-line1">普通話水平測試</h2>
+            <h1 class="title-line2">【作品43號】難點字詞練習詞卡</h1>
+            <p class="title-hint">點擊詞卡播放示範錄音</p>
+        </div>
+        <div class="counter" id="counter">1/38</div>
+    </header>
+
+    <div id="login-view" class="view active">
+        <h2>開始練習</h2>
+        <div class="project-info">
+            <p style="color: #666; font-size: 1rem;">普通話水平測試</p>
+            <h3>【作品43號】難點字詞練習詞卡</h3>
+        </div>
+        <div class="input-group">
+            <input type="text" id="username" placeholder="請輸入姓名">
+            <input type="password" id="password" placeholder="請輸入密碼">
+        </div>
+        <div class="error-msg" id="login-error"></div>
+        <button id="login-btn">進入</button>
+    </div>
+
+    <div id="card-view" class="view">
+        <div id="dev-toggle">🛠️</div>
+        
+        <div id="dev-panel">
+            <p><strong>時間軸標記工具</strong></p>
+            <button id="dev-start-btn" style="padding: 5px 10px; font-size: 0.9rem; margin: 10px 0;">開始錄製模式</button>
+            <button id="dev-mark-btn" style="padding: 5px 10px; font-size: 0.9rem; background: var(--color-accent); margin: 10px 0;" disabled>標記下一句 (或按空白鍵)</button>
+            <p id="dev-status">等待開始...</p>
+            <textarea id="dev-output" readonly></textarea>
+        </div>
+
+        <div class="card-container">
+            <div class="card" id="flashcard">
+                <div class="card-face card-front">
+                    <div class="hanzi" id="front-hanzi"></div>
+                </div>
+                <div class="card-face card-back">
+                    <div class="pinyin" id="back-pinyin"></div>
+                    <div class="hanzi" id="back-hanzi"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="prev-btn">上一個</button>
+            <button id="next-btn">下一個</button>
+        </div>
+    </div>
+
+    <div id="finish-view" class="view">
+        <h2>恭喜完成練習，讀得真不錯！</h2>
+        <div class="finish-controls">
+            <button id="restart-btn">再來一遍</button>
+            <button id="home-btn">回主目錄</button>
+        </div>
+        <div class="word-list" id="word-list"></div>
+    </div>
+
+    <footer>
+        本網頁拼音均由AI生成，標準注音請參考《普通話水平測試實施綱要（2021年版）》。<br>
+        錄音僅供參考。網頁僅供機構内部使用。普通話培訓測試中心版權所有。
+    </footer>
+
+    <!-- 更新了對應的音檔路徑 -->
+    <audio id="audio-player" src="pscwords43.mp3" preload="auto"></audio>
+
+    <script>
+        // === 數據定義 (替換為作品43號的字詞，時間軸為臨時預設值，請使用 🛠️ 工具重新標記) ===
+        let sentenceData = [
+    {
+        "word": "徐霞客",
+        "pinyin": "xú xiá kè",
+        "start": 0,
+        "end": 3.181777
+    },
+    {
+        "word": "明朝末年",
+        "pinyin": "míng cháo mò nián",
+        "start": 3.181777,
+        "end": 6.731911
+    },
+    {
+        "word": "走遍",
+        "pinyin": "zǒu biàn",
+        "start": 6.731911,
+        "end": 9.446333
+    },
+    {
+        "word": "名山大川",
+        "pinyin": "míng shān dà chuān",
+        "start": 9.446333,
+        "end": 13.020721
+    },
+    {
+        "word": "觀察",
+        "pinyin": "guān chá",
+        "start": 13.020721,
+        "end": 16.231252
+    },
+    {
+        "word": "研究",
+        "pinyin": "yán jiū",
+        "start": 16.231252,
+        "end": 19.04666
+    },
+    {
+        "word": "追求",
+        "pinyin": "zhuī qiú",
+        "start": 19.04666,
+        "end": 22.190575
+    },
+    {
+        "word": "科舉功名",
+        "pinyin": "kē jǔ gōng míng",
+        "start": 22.190575,
+        "end": 25.77516
+    },
+    {
+        "word": "埋頭",
+        "pinyin": "mái tóu",
+        "start": 25.77516,
+        "end": 28.999129
+    },
+    {
+        "word": "卓爾不群",
+        "pinyin": "zhuó ěr bù qún",
+        "start": 28.999129,
+        "end": 32.716984
+    },
+    {
+        "word": "古今史籍",
+        "pinyin": "gǔ jīn shǐ jí",
+        "start": 32.716984,
+        "end": 37.092343
+    },
+    {
+        "word": "山海圖經",
+        "pinyin": "shān hǎi tú jīng",
+        "start": 37.092343,
+        "end": 41.391814
+    },
+    {
+        "word": "收集",
+        "pinyin": "shōu jí",
+        "start": 41.391814,
+        "end": 44.727707
+    },
+    {
+        "word": "研讀",
+        "pinyin": "yán dú",
+        "start": 44.727707,
+        "end": 47.830498
+    },
+    {
+        "word": "簡略",
+        "pinyin": "jiǎn lüè",
+        "start": 47.830498,
+        "end": 50.686344
+    },
+    {
+        "word": "相互矛盾",
+        "pinyin": "xiāng hù máo dùn",
+        "start": 50.686344,
+        "end": 54.135145
+    },
+    {
+        "word": "雄心壯志",
+        "pinyin": "xióng xīn zhuàng zhì",
+        "start": 54.135145,
+        "end": 58.620391
+    },
+    {
+        "word": "考察",
+        "pinyin": "kǎo chá",
+        "start": 58.620391,
+        "end": 61.942829
+    },
+    {
+        "word": "雲霧",
+        "pinyin": "yún wù",
+        "start": 61.942829,
+        "end": 65.270972
+    },
+    {
+        "word": "大量",
+        "pinyin": "dà liàng",
+        "start": 65.270972,
+        "end": 68.208242
+    },
+    {
+        "word": "攀險峰",
+        "pinyin": "pān xiǎn fēng",
+        "start": 68.208242,
+        "end": 71.726633
+    },
+    {
+        "word": "涉危澗",
+        "pinyin": "shè wēi jiàn",
+        "start": 71.726633,
+        "end": 75.757418
+    },
+    {
+        "word": "疲勞",
+        "pinyin": "pí láo",
+        "start": 75.757418,
+        "end": 78.982571
+    },
+    {
+        "word": "當日見聞",
+        "pinyin": "dàng rì jiàn wén",
+        "start": 78.982571,
+        "end": 83.132878
+    },
+    {
+        "word": "荒野露宿",
+        "pinyin": "huāng yě lù sù",
+        "start": 83.132878,
+        "end": 86.943177
+    },
+    {
+        "word": "栖身洞穴",
+        "pinyin": "qī shēn dòng xué",
+        "start": 86.943177,
+        "end": 92.368394
+    },
+    {
+        "word": "燃松拾穗",
+        "pinyin": "rán sōng shí suì",
+        "start": 92.368394,
+        "end": 97.492897
+    },
+    {
+        "word": "走筆為記",
+        "pinyin": "zǒu bǐ wéi jì",
+        "start": 97.492897,
+        "end": 102.373971
+    },
+    {
+        "word": "治安",
+        "pinyin": "zhì ān",
+        "start": 102.373971,
+        "end": 105.751132
+    },
+    {
+        "word": "盜匪橫行",
+        "pinyin": "dào fěi héng xíng",
+        "start": 105.751132,
+        "end": 110.253575
+    },
+    {
+        "word": "艱苦",
+        "pinyin": "jiān kǔ",
+        "start": 110.253575,
+        "end": 114.494702
+    },
+    {
+        "word": "危險",
+        "pinyin": "wēi xiǎn",
+        "start": 114.494702,
+        "end": 117.919221
+    },
+    {
+        "word": "難耐",
+        "pinyin": "nán nài",
+        "start": 117.919221,
+        "end": 120.639682
+    },
+    {
+        "word": "旅途勞頓",
+        "pinyin": "lǚ tú láo dùn",
+        "start": 120.639682,
+        "end": 124.342911
+    },
+    {
+        "word": "不辭而別",
+        "pinyin": "bù cí ér bié",
+        "start": 124.342911,
+        "end": 128.99064
+    },
+    {
+        "word": "衡陽",
+        "pinyin": "héng yáng",
+        "start": 128.99064,
+        "end": 133.014812
+    },
+    {
+        "word": "遭遇",
+        "pinyin": "zāo yù",
+        "start": 133.014812,
+        "end": 136.35845
+    },
+    {
+        "word": "土匪",
+        "pinyin": "tǔ fěi",
+        "start": 136.35845,
+        "end": 138.575237
+    }
+];
+
+        // === 狀態變量 ===
+        let currentIndex = 0;
+        let isFlipped = false;
+        let audioPlayer = document.getElementById('audio-player');
+        let playTimeout;
+        let activeWordElement = null;
+
+        // === DOM 元素 ===
+        const loginView = document.getElementById('login-view');
+        const cardView = document.getElementById('card-view');
+        const finishView = document.getElementById('finish-view');
+        const mainHeader = document.getElementById('main-header');
+        
+        const loginBtn = document.getElementById('login-btn');
+        const passwordInput = document.getElementById('password');
+        const usernameInput = document.getElementById('username');
+        const loginError = document.getElementById('login-error');
+        
+        const flashcard = document.getElementById('flashcard');
+        const frontHanzi = document.getElementById('front-hanzi');
+        const backHanzi = document.getElementById('back-hanzi');
+        const backPinyin = document.getElementById('back-pinyin');
+        const counter = document.getElementById('counter');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const homeBtn = document.getElementById('home-btn');
+        const wordList = document.getElementById('word-list');
+
+        // === 登入邏輯 ===
+        function attemptLogin() {
+            const inputVal = passwordInput.value.trim().toLowerCase();
+            if (inputVal === 'vtcpsc') {
+                if (usernameInput.value.trim() === '') {
+                    loginError.textContent = '請輸入姓名';
+                    return;
+                }
+                loginError.textContent = '';
+                loginView.classList.remove('active');
+                cardView.classList.add('active');
+                mainHeader.style.display = 'flex';
+                updateCard();
+            } else {
+                loginError.textContent = '請輸入正確密碼';
+            }
+        }
+
+        loginBtn.addEventListener('click', attemptLogin);
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') attemptLogin();
+        });
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') passwordInput.focus();
+        });
+
+        // === 詞卡邏輯 ===
+        function updateCard() {
+            flashcard.style.transition = 'none';
+            flashcard.classList.remove('is-flipped');
+            isFlipped = false;
+            
+            void flashcard.offsetWidth;
+            
+            flashcard.style.transition = 'transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1)';
+
+            const data = sentenceData[currentIndex];
+            frontHanzi.textContent = data.word;
+            backHanzi.textContent = data.word;
+            backPinyin.textContent = data.pinyin;
+            counter.textContent = `${currentIndex + 1}/${sentenceData.length}`;
+            
+            prevBtn.disabled = currentIndex === 0;
+            prevBtn.style.opacity = currentIndex === 0 ? '0.5' : '1';
+        }
+
+        function playAudioSnippet(start, end, onEndCallback = null) {
+            clearTimeout(playTimeout);
+            audioPlayer.currentTime = start;
+            audioPlayer.play().catch(e => console.log("等待用戶交互以播放音頻", e));
+            
+            const duration = (end - start) * 1000;
+            playTimeout = setTimeout(() => {
+                audioPlayer.pause();
+                if (onEndCallback) onEndCallback();
+            }, duration);
+        }
+
+        flashcard.addEventListener('click', () => {
+            isFlipped = true;
+            flashcard.classList.add('is-flipped');
+            const data = sentenceData[currentIndex];
+            playAudioSnippet(data.start, data.end);
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCard();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentIndex < sentenceData.length - 1) {
+                currentIndex++;
+                updateCard();
+            } else {
+                showFinishView();
+            }
+        });
+
+        // === 結算視圖邏輯 ===
+        function showFinishView() {
+            cardView.classList.remove('active');
+            finishView.classList.add('active');
+            mainHeader.style.display = 'none';
+            
+            wordList.innerHTML = '';
+            sentenceData.forEach((item) => {
+                const el = document.createElement('div');
+                el.className = 'word-item';
+                el.innerHTML = `<div class="pinyin">${item.pinyin}</div><div class="hanzi">${item.word}</div>`;
+                
+                el.addEventListener('click', () => {
+                    if (activeWordElement) {
+                        activeWordElement.classList.remove('playing');
+                    }
+                    
+                    el.classList.add('playing');
+                    activeWordElement = el;
+                    
+                    playAudioSnippet(item.start, item.end, () => {
+                        el.classList.remove('playing');
+                        activeWordElement = null;
+                    });
+                });
+                
+                wordList.appendChild(el);
+            });
+        }
+
+        restartBtn.addEventListener('click', () => {
+            currentIndex = 0;
+            finishView.classList.remove('active');
+            cardView.classList.add('active');
+            mainHeader.style.display = 'flex';
+            updateCard();
+        });
+
+        homeBtn.addEventListener('click', () => {
+            window.location.href = 'https://echo02-game.github.io/pscwordshub/';
+        });
+
+        // === 開發者模式邏輯 ===
+        const devToggle = document.getElementById('dev-toggle');
+        const devPanel = document.getElementById('dev-panel');
+        const devStartBtn = document.getElementById('dev-start-btn');
+        const devMarkBtn = document.getElementById('dev-mark-btn');
+        const devStatus = document.getElementById('dev-status');
+        const devOutput = document.getElementById('dev-output');
+        
+        let isDevMode = false;
+        let isRecording = false;
+        let devData = [];
+        let currentRecordIndex = 0;
+        let lastMarkTime = 0;
+
+        // 設備檢測邏輯：透過 userAgent 判斷是否為行動裝置
+        const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        
+        // 僅在非行動裝置（即電腦）顯示開發者工具按鈕
+        if (!isMobileDevice) {
+            devToggle.style.display = 'block';
+        }
+
+        devToggle.addEventListener('click', () => {
+            isDevMode = !isDevMode;
+            devPanel.style.display = isDevMode ? 'block' : 'none';
+        });
+
+        devStartBtn.addEventListener('click', () => {
+            isRecording = true;
+            devData = JSON.parse(JSON.stringify(sentenceData));
+            currentRecordIndex = 0;
+            lastMarkTime = 0;
+            devOutput.value = '';
+            devMarkBtn.disabled = false;
+            
+            currentIndex = 0;
+            updateCard();
+            
+            devStatus.textContent = `錄製中: 第 ${currentRecordIndex + 1} 個詞 (${devData[currentRecordIndex].word})`;
+            
+            clearTimeout(playTimeout);
+            audioPlayer.currentTime = 0;
+            audioPlayer.play();
+        });
+
+        function markTime() {
+            if (!isRecording) return;
+            
+            const currentTime = audioPlayer.currentTime;
+            devData[currentRecordIndex].start = lastMarkTime;
+            devData[currentRecordIndex].end = currentTime;
+            lastMarkTime = currentTime;
+            
+            currentRecordIndex++;
+            
+            if (currentRecordIndex < devData.length) {
+                devStatus.textContent = `錄製中: 第 ${currentRecordIndex + 1} 個詞 (${devData[currentRecordIndex].word})`;
+                currentIndex = currentRecordIndex;
+                updateCard();
+            } else {
+                audioPlayer.pause();
+                isRecording = false;
+                devMarkBtn.disabled = true;
+                devStatus.textContent = "錄製完成！";
+                devOutput.value = "let sentenceData = " + JSON.stringify(devData, null, 4) + ";";
+            }
+        }
+
+        devMarkBtn.addEventListener('click', markTime);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && isRecording) {
+                e.preventDefault();
+                markTime();
+            }
+        });
+    </script>
+</body>
+</html>
